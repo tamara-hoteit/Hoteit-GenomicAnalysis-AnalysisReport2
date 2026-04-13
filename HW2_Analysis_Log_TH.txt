@@ -1,0 +1,121 @@
+### log for genomics analysis course 2026 ###
+## Tamara Hoteit ##
+# 2026-04-13 #
+
+
+## Disclaimer: I did have to use google to figure out how to do some of these things ##
+
+## Prior to Question 1  - Copying files and initializing my git repo ##
+
+# First, I logged into the HPC using the following commands:
+ssh th0355@10.119.6.131
+password
+
+# Next, I went into my file using:
+cd /data/Reynolds/th0355 
+
+# I made a new HW directory using:
+mkdir HW2
+
+# I then moved the HW2 files I need from /data/Reynolds/GenomicAnalysisCourse/HW2/ to my HW2 directory using (the -r makes sure to move all the files in that folder):
+cp -r /data/Reynolds/GenomicAnalysisCourse/HW2/. /data/Reynolds/th0355/HW2
+
+# I then went into my HW2 directory and made sure all the files I needed were copied:
+cd /data/Reynolds/th0355/HW2
+ls
+
+# Then, I initialized my git repo in that folder:
+git init 
+git remote add origin https://github.com/tamara-hoteit/Hoteit-GenomicAnalysis-AnalysisReport2.git 
+git add .
+git commit -m "Initial commit" 
+
+# I needed to tell Git who I am
+
+git config --global user.name "tamara-hoteit"
+git config --global user.email "tamarahoteit@gmail.com"
+
+# Now, I tried committing again:
+git add .
+git commit -m "Initial commit"
+
+# Next, I copied the new SSH key that I got and pasted it in GitHub:
+cat ~/.ssh/id_ed25519.pub
+
+# I then confirmed that it worked using the code:
+ssh -T git@github.com 
+# I got a message saying it worked 
+
+# I pushed everything into GitHub again:
+git push -u origin master
+
+## Question 1 - Pulling large genomic intervals from a BED file ##
+awk 'NR==1 || (($3 - $2) > 500 && $5 >= 100)' hw2.bed > hw2_intervals.bed
+# NR==1 keeps the first row of information so that the headers are still there
+# I checked the file by using:
+less hw2_intervals.bed
+
+## Question 2 - Identify duplicated sample IDs in a PLINK .fam file ##
+
+# Part a:
+# This first part finds the duplicate IDs 
+awk '{print $2}' hw2.fam | sort | uniq -d > hw2_dup_ids.txt
+# the -d lets uniq only print the duplicate lines. 
+# This part extracts the full rows that match the duplicate IIDs identified
+awk 'FNR==NR{dup[$1]=1; next} dup[$2]' hw2_dup_ids.txt hw2.fam > hw2_duplicates.fam
+# The FNR==NR basically lets us do the first part of the code to the first file and the second part of the code to the second file
+
+# Part b:
+awk 'NR==FNR {dup[$2]=1; next} !dup[$2]' hw2_duplicates.fam hw2.fam > temp.fam && mv temp.fam hw2.fam
+# NR==FNR shows that we are reading the hw2_duplicates.fam file first
+# dup[$2]=1 stores the duplicate IIDs in an array called dup
+# next skips to the second file
+# !dup[$2] will only print rows where the IID is not in the dup array - so the unique ones only
+# > temp.fam saves the output to a temp file so that nothing is overwritten
+# && mv temp.fam hw2.fam renames the temp file to hw2.fam 
+
+awk '{print $1}' hw2.fam | sort | uniq -c | sort -rn > hw2_FID.counts
+# awk '{print $1}' extracts the FID, which is in column one, from every row
+# sort sorts the FIDs in alphabetical order so that identical ones get grouped together
+# uniq -c counts how many times each FID appears
+# sort -rn sorts by count from highest to lowest
+# > hw2_FID.counts saves the result to the file
+
+## Question 3 - Reformat FASTA headers to a standardized naming scheme ##
+# Part a:
+grep ">" hw2.fa | sed 's/>//' > hw2_fasta_names.txt
+# grep ">" finds all the lines that start with >
+# sed 's/>//' removed the > from the lines
+# > hw2_fasta_names.txt saves to that file name
+
+# Part b:
+sed '/^>/ s/_.*$//' hw2.fa > hw2_modID.fa
+# /^>/ makes everything we do only apply to the header lines that start with >
+# s/_.*$// removes everything after the _ 
+
+## Question 4 - Finding samples in a PLINK .fam file ##
+# Part a:
+grep -i "russia" v62.0_HO_public.fam | wc -l
+# This finds all the samples with Russia in the FID without being case sensitive and gives us a count at the end
+# The count was 986
+grep -i "russia" v62.0_HO_public.fam > russia_samples.fam
+# This saves all the results into a file called russia_samples.fam 
+awk '{print $1}' russia_samples.fam | sort | uniq | wc -l
+# This counts all the unique Russia FIDs 
+# The count was 323
+
+# Part b:
+# I chose Russia_Tyumen_HG.AG
+grep "Russia_Tyumen_HG.AG" v62.0_HO_public.fam > v62_Russia_Tyumen_HG.AG.fam
+
+## Committing everything into GitHub ##
+git add .
+git commit -m "Add HW2 output files"
+git push -u origin master
+
+
+## To add this file onto there:
+# First I need to logout of the HPC and send the file to the HPC from my computer:
+scp /mnt/c/Users/Tamara/Desktop/UNTHSC/'Year 4'/'BMSC 6390'/HW2_Analysis_Log_TH.txt th0355@10.119.6.131:/data/Reynolds/th0355/HW2/
+
+# Then, I can commit the file using the same order as before, but as a comment, I added "Log Analysis"
